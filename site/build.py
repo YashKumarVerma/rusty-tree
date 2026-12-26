@@ -7,6 +7,7 @@
 Run from anywhere:  uv run site/build.py
 """
 
+import hashlib
 import html
 import re
 import shutil
@@ -21,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 OUT = ROOT / "docs"
 REPO = "https://github.com/YashKumarVerma/rusty-tree"
+ASSETS = ("style.css", "site.js")
 LABELS = {"rust": "Rust", "go": "Go", "c": "C", "sh": "Shell", "python": "Python"}
 
 
@@ -92,6 +94,10 @@ def pager(pages, i: int) -> str:
 def main() -> None:
     md = make_parser()
     template = (SITE / "template.html").read_text(encoding="utf-8")
+    # A content hash in the URL stops browsers and CDNs serving stale assets.
+    for asset in ASSETS:
+        digest = hashlib.sha256((SITE / asset).read_bytes()).hexdigest()[:10]
+        template = template.replace(f'"{asset}"', f'"{asset}?v={digest}"')
 
     pages = []
     for path in sorted((ROOT / "lessons").glob("*.md")):
@@ -128,7 +134,7 @@ def main() -> None:
               f"Lesson {num} of rusty-tree: {title}.",
               render(md, text), done + pager(pages, i))
 
-    for asset in ("style.css", "site.js"):
+    for asset in ASSETS:
         shutil.copy(SITE / asset, OUT / asset)
     (OUT / ".nojekyll").touch()  # serve the files as they are
     print(f"wrote {len(pages) + 1} pages to {OUT.relative_to(ROOT)}/")
