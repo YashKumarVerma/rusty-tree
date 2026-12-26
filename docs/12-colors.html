@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>12. Colors | rusty-tree</title>
+<meta name="description" content="Lesson 12 of rusty-tree: Colors.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1v12h9M4 6h9' fill='none' stroke='%23b4471f' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<nav class="side" aria-label="Lessons">
+<details class="menu" open><summary>Lessons</summary>
+<a href="index.html" data-page="index">rusty-tree</a><ul><li><a href="01-hello-cargo.html" data-page="01-hello-cargo"><b>01</b> Hello, cargo</a></li><li><a href="02-read-a-directory.html" data-page="02-read-a-directory"><b>02</b> Read a directory</a></li><li><a href="03-draw-the-tree.html" data-page="03-draw-the-tree"><b>03</b> Draw the tree</a></li><li><a href="04-count-and-report.html" data-page="04-count-and-report"><b>04</b> Count and report</a></li><li><a href="05-options.html" data-page="05-options"><b>05</b> Options</a></li><li><a href="06-links-and-file-types.html" data-page="06-links-and-file-types"><b>06</b> Links and file types</a></li><li><a href="07-metadata-columns.html" data-page="07-metadata-columns"><b>07</b> Metadata columns</a></li><li><a href="08-sorting.html" data-page="08-sorting"><b>08</b> Sorting</a></li><li><a href="09-pattern-matching.html" data-page="09-pattern-matching"><b>09</b> Pattern matching</a></li><li><a href="10-tree-in-memory.html" data-page="10-tree-in-memory"><b>10</b> The tree in memory</a></li><li><a href="11-renderers.html" data-page="11-renderers"><b>11</b> Renderers</a></li><li><a href="12-colors.html" aria-current="page" data-page="12-colors"><b>12</b> Colors</a></li></ul>
+</details>
+</nav>
+<main id="content">
+<article>
+<h1>12. Colors</h1>
+<p><strong>Build:</strong> <code>-C</code>, <code>-n</code>, and automatic color on a terminal, driven by <code>LS_COLORS</code>.</p>
+<h2 id="concepts">Concepts</h2>
+<h3 id="parsing-with-iterator-chains">Parsing with iterator chains</h3>
+<p><code>LS_COLORS</code> looks like <code>di=01;34:ln=01;36:*.md=00;33</code>:</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">collections</span><span class="p">::</span><span class="n">HashMap</span><span class="p">;</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="n">spec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;di=01;34:ln=01;36:junk&quot;</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">codes</span><span class="p">:</span><span class="w"> </span><span class="nc">HashMap</span><span class="o">&lt;&amp;</span><span class="kt">str</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="kt">str</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spec</span>
+<span class="w">    </span><span class="p">.</span><span class="n">split</span><span class="p">(</span><span class="sc">&#39;:&#39;</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">filter_map</span><span class="p">(</span><span class="o">|</span><span class="n">item</span><span class="o">|</span><span class="w"> </span><span class="n">item</span><span class="p">.</span><span class="n">split_once</span><span class="p">(</span><span class="sc">&#39;=&#39;</span><span class="p">))</span><span class="w"> </span><span class="c1">// drops items without &#39;=&#39;</span>
+<span class="w">    </span><span class="p">.</span><span class="n">collect</span><span class="p">();</span>
+<span class="fm">assert_eq!</span><span class="p">(</span><span class="n">codes</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;di&quot;</span><span class="p">),</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="o">&amp;</span><span class="s">&quot;01;34&quot;</span><span class="p">));</span>
+</code></pre></figure>
+<p>In Python this is a dict comprehension with a filter. The keys here are slices of <code>spec</code>: no string is copied, and <code>codes</code> can't outlive <code>spec</code>. Store <code>HashMap&lt;String, String&gt;</code> in your struct to avoid that tie.</p>
+<h3 id="returning-a-borrow-from-a-method">Returning a borrow from a method</h3>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">collections</span><span class="p">::</span><span class="n">HashMap</span><span class="p">;</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">Palette</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">codes</span><span class="p">:</span><span class="w"> </span><span class="nc">HashMap</span><span class="o">&lt;</span><span class="nb">String</span><span class="p">,</span><span class="w"> </span><span class="nb">String</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="k">impl</span><span class="w"> </span><span class="n">Palette</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">key</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="kt">str</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Option</span><span class="o">&lt;&amp;</span><span class="kt">str</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="bp">self</span><span class="p">.</span><span class="n">codes</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">).</span><span class="n">map</span><span class="p">(</span><span class="nb">String</span><span class="p">::</span><span class="n">as_str</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Palette</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">codes</span><span class="p">:</span><span class="w"> </span><span class="nc">HashMap</span><span class="p">::</span><span class="n">from</span><span class="p">([(</span><span class="s">&quot;di&quot;</span><span class="p">.</span><span class="n">to_string</span><span class="p">(),</span><span class="w"> </span><span class="s">&quot;34&quot;</span><span class="p">.</span><span class="n">to_string</span><span class="p">())])</span><span class="w"> </span><span class="p">};</span>
+<span class="fm">assert_eq!</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;di&quot;</span><span class="p">),</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="s">&quot;34&quot;</span><span class="p">));</span>
+</code></pre></figure>
+<p>With <code>&amp;self</code> present, the compiler assumes the result borrows from <code>self</code>. That is right here, so you write no lifetimes. <code>Option&lt;&amp;String&gt;</code> to <code>Option&lt;&amp;str&gt;</code> is what <code>.map(String::as_str)</code> is for.</p>
+<h3 id="chained-conditions">Chained conditions</h3>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mo">0o755</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">exec_color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="s">&quot;01;32&quot;</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="n">mode</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mo">0o111</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">code</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">exec_color</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="fm">println!</span><span class="p">(</span><span class="s">&quot;</span><span class="se">\x1b</span><span class="s">[{code}mrun</span><span class="se">\x1b</span><span class="s">[0m&quot;</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></figure>
+<p><code>let</code> inside an <code>&amp;&amp;</code> chain needs the 2024 edition, which <code>cargo init</code> gave you.</p>
+<h3 id="is-this-a-terminal">Is this a terminal?</h3>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">io</span><span class="p">::</span><span class="n">IsTerminal</span><span class="p">;</span>
+
+<span class="k">if</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">io</span><span class="p">::</span><span class="n">stdout</span><span class="p">().</span><span class="n">is_terminal</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="fm">println!</span><span class="p">(</span><span class="s">&quot;color is safe&quot;</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></figure>
+<h2 id="rules">Rules</h2>
+<p>Whether to color:</p>
+<ol>
+<li><code>-C</code> always colors, even with <code>-n</code>.</li>
+<li>Otherwise no color if <code>-n</code> is given, <code>NO_COLOR</code> is set and non-empty, or stdout isn't a terminal.</li>
+<li>The spec comes from <code>TREE_COLORS</code>, then <code>LS_COLORS</code>. If both are missing, <code>-C</code> uses a small built-in default, and without <code>-C</code> there is no color.</li>
+</ol>
+<p>Which code to use:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Directory, link, fifo, socket</td>
+<td><code>di</code>, <code>ln</code>, <code>pi</code>, <code>so</code></td>
+</tr>
+<tr>
+<td>Block, char device</td>
+<td><code>bd</code>, <code>cd</code></td>
+</tr>
+<tr>
+<td>Broken link: name, target</td>
+<td><code>or</code>, <code>mi</code> if defined, else the normal rules</td>
+</tr>
+<tr>
+<td>Executable file</td>
+<td><code>ex</code></td>
+</tr>
+<tr>
+<td>Other file</td>
+<td>The <strong>last</strong> matching <code>*.ext</code>, else <code>fi</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Painted text is <code>ESC[</code> + code + <code>m</code> + text + <code>ESC[0m</code>. With no code, print the plain text.</li>
+<li>A link's name and its target are painted separately. The target uses the target's own mode.</li>
+<li>The <code>-F</code> marker comes after the reset, unpainted.</li>
+</ul>
+<h2 id="exercises">Exercises</h2>
+<ol>
+<li>Create <code>src/color.rs</code> with <code>Palette::parse(spec: &amp;str) -&gt; Palette</code>. Keep the <code>*.ext</code> rules in a <code>Vec&lt;(String, String)&gt;</code>, because their order matters and a <code>HashMap</code> has none.</li>
+<li>Add <code>fn code_for(&amp;self, mode: u32, name: &amp;str) -&gt; Option&lt;&amp;str&gt;</code>. The file type is <code>mode &amp; 0o170000</code>: directory <code>0o040000</code>, link <code>0o120000</code>, regular file <code>0o100000</code>, fifo <code>0o010000</code>, socket <code>0o140000</code>, block <code>0o060000</code>, char <code>0o020000</code>.</li>
+<li>Add <code>Palette::from_env(config: &amp;Config) -&gt; Option&lt;Palette&gt;</code>. <code>None</code> means no color, so no separate flag is needed.</li>
+<li>Give the text renderer an <code>Option&lt;Palette&gt;</code> and paint names and targets.</li>
+</ol>
+<details><summary>Hint for the last matching extension</summary>
+<p><code>self.extensions.iter().rev().find(|(ext, _)| name.ends_with(ext.as_str()))</code></p>
+</details>
+<h2 id="check">Check</h2>
+<figure class="code"><figcaption>Shell</figcaption><pre tabindex="0"><code>cargo<span class="w"> </span><span class="nb">test</span><span class="w">                    </span><span class="c1"># everything, for the first time</span>
+cargo<span class="w"> </span>clippy<span class="w"> </span>--<span class="w"> </span>-D<span class="w"> </span>warnings
+</code></pre></figure>
+<p>Then compare with the original on something large:</p>
+<figure class="code"><figcaption>Shell</figcaption><pre tabindex="0"><code>cargo<span class="w"> </span>build<span class="w"> </span>--release
+diff<span class="w"> </span>&lt;<span class="o">(</span><span class="nv">LC_COLLATE</span><span class="o">=</span>C<span class="w"> </span>tree<span class="w"> </span>-ps<span class="w"> </span>~/.cargo<span class="o">)</span><span class="w"> </span>&lt;<span class="o">(</span>./target/release/tree<span class="w"> </span>-ps<span class="w"> </span>~/.cargo<span class="o">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>identical
+</code></pre></figure>
+<p>Install it with <code>cargo install --path .</code> It lands in <code>~/.cargo/bin/tree</code>. If Homebrew's <code>tree</code> is also installed, <code>which -a tree</code> shows which one wins.</p>
+<h2 id="stretch">Stretch</h2>
+<ul>
+<li>Add <code>su</code>, <code>sg</code>, <code>st</code>, <code>ow</code> and <code>tw</code> for setuid, setgid, sticky and world-writable entries. See <code>color()</code> in <code>color.c</code>.</li>
+<li>Start <code>--gitignore</code>. You have the matcher; you need a stack of rule sets, one per directory, pushed on entry and popped on exit. Consider a value whose <code>Drop</code> does the pop.</li>
+</ul>
+
+</article>
+<label class="done"><input type="checkbox" data-done="12-colors"> Lesson 12 done, tests pass</label><nav class="pager" aria-label="Previous and next lesson"><a rel="prev" href="11-renderers.html"><small>Previous</small>Renderers</a></nav>
+<footer><a href="https://github.com/YashKumarVerma/rusty-tree">Source on GitHub</a></footer>
+</main>
+<script src="site.js"></script>
+</body>
+</html>

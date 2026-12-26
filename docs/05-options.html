@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>05. Options | rusty-tree</title>
+<meta name="description" content="Lesson 05 of rusty-tree: Options.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1v12h9M4 6h9' fill='none' stroke='%23b4471f' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<nav class="side" aria-label="Lessons">
+<details class="menu" open><summary>Lessons</summary>
+<a href="index.html" data-page="index">rusty-tree</a><ul><li><a href="01-hello-cargo.html" data-page="01-hello-cargo"><b>01</b> Hello, cargo</a></li><li><a href="02-read-a-directory.html" data-page="02-read-a-directory"><b>02</b> Read a directory</a></li><li><a href="03-draw-the-tree.html" data-page="03-draw-the-tree"><b>03</b> Draw the tree</a></li><li><a href="04-count-and-report.html" data-page="04-count-and-report"><b>04</b> Count and report</a></li><li><a href="05-options.html" aria-current="page" data-page="05-options"><b>05</b> Options</a></li><li><a href="06-links-and-file-types.html" data-page="06-links-and-file-types"><b>06</b> Links and file types</a></li><li><a href="07-metadata-columns.html" data-page="07-metadata-columns"><b>07</b> Metadata columns</a></li><li><a href="08-sorting.html" data-page="08-sorting"><b>08</b> Sorting</a></li><li><a href="09-pattern-matching.html" data-page="09-pattern-matching"><b>09</b> Pattern matching</a></li><li><a href="10-tree-in-memory.html" data-page="10-tree-in-memory"><b>10</b> The tree in memory</a></li><li><a href="11-renderers.html" data-page="11-renderers"><b>11</b> Renderers</a></li><li><a href="12-colors.html" data-page="12-colors"><b>12</b> Colors</a></li></ul>
+</details>
+</nav>
+<main id="content">
+<article>
+<h1>05. Options</h1>
+<p><strong>Build:</strong> <code>-a -d -f -i -L N --noreport --</code>, clustered flags such as <code>-adL1</code>, and proper error messages.</p>
+<h2 id="concepts">Concepts</h2>
+<h3 id="enums-carry-data">Enums carry data</h3>
+<p>Go fakes enums with <code>iota</code>. Python's <code>Enum</code> has fixed members. A Rust variant can hold different data each time:</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="cp">#[derive(Debug, PartialEq)]</span>
+<span class="k">enum</span><span class="w"> </span><span class="nc">ArgError</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">UnknownShort</span><span class="p">(</span><span class="kt">char</span><span class="p">),</span>
+<span class="w">    </span><span class="n">UnknownLong</span><span class="p">(</span><span class="nb">String</span><span class="p">),</span>
+<span class="w">    </span><span class="n">MissingValue</span><span class="p">(</span><span class="nb">String</span><span class="p">),</span>
+<span class="w">    </span><span class="n">InvalidLevel</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="k">fn</span><span class="w"> </span><span class="nf">describe</span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">ArgError</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">match</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">ArgError</span><span class="p">::</span><span class="n">UnknownShort</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="fm">format!</span><span class="p">(</span><span class="s">&quot;unknown flag {c}&quot;</span><span class="p">),</span>
+<span class="w">        </span><span class="n">ArgError</span><span class="p">::</span><span class="n">UnknownLong</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="fm">format!</span><span class="p">(</span><span class="s">&quot;unknown option {s}&quot;</span><span class="p">),</span>
+<span class="w">        </span><span class="n">ArgError</span><span class="p">::</span><span class="n">MissingValue</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="fm">format!</span><span class="p">(</span><span class="s">&quot;{s} needs a value&quot;</span><span class="p">),</span>
+<span class="w">        </span><span class="n">ArgError</span><span class="p">::</span><span class="n">InvalidLevel</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">&quot;bad level&quot;</span><span class="p">.</span><span class="n">to_string</span><span class="p">(),</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{}&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">describe</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ArgError</span><span class="p">::</span><span class="n">UnknownShort</span><span class="p">(</span><span class="sc">&#39;z&#39;</span><span class="p">)));</span>
+</code></pre></figure>
+<p>Delete one arm and it stops compiling. That is the payoff: add a variant later, and the compiler lists every place that must handle it.</p>
+<h3 id="traits-first-contact">Traits, first contact</h3>
+<p>A trait is an interface. Go satisfies interfaces implicitly; Rust wants an explicit <code>impl</code>. <code>Display</code> is Go's <code>Stringer</code> or Python's <code>__str__</code>:</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">fmt</span><span class="p">;</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">Level</span><span class="p">(</span><span class="kt">usize</span><span class="p">);</span>
+
+<span class="k">impl</span><span class="w"> </span><span class="n">fmt</span><span class="p">::</span><span class="n">Display</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">Level</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">fmt</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">fmt</span><span class="p">::</span><span class="n">Formatter</span><span class="o">&lt;&#39;</span><span class="nb">_</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">fmt</span><span class="p">::</span><span class="nb">Result</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="fm">write!</span><span class="p">(</span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;level {}&quot;</span><span class="p">,</span><span class="w"> </span><span class="bp">self</span><span class="p">.</span><span class="mi">0</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{}&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">Level</span><span class="p">(</span><span class="mi">3</span><span class="p">));</span>
+</code></pre></figure>
+<h3 id="modules">Modules</h3>
+<p>Create <code>src/args.rs</code>, then declare it in <code>main.rs</code> with <code>mod args;</code>. A file does nothing until some <code>mod</code> line names it. Everything is private unless marked <code>pub</code>, including struct fields. In Go terms, <code>pub</code> replaces the capital letter.</p>
+<h3 id="optional-values-in-a-struct">Optional values in a struct</h3>
+<p>&quot;No depth limit&quot; is <code>None</code>. The C code uses <code>Level = -1</code>.</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">max_depth</span><span class="p">:</span><span class="w"> </span><span class="nb">Option</span><span class="o">&lt;</span><span class="kt">usize</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">depth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="k">if</span><span class="w"> </span><span class="n">max_depth</span><span class="p">.</span><span class="n">is_some_and</span><span class="p">(</span><span class="o">|</span><span class="n">max</span><span class="o">|</span><span class="w"> </span><span class="n">depth</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">max</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="fm">println!</span><span class="p">(</span><span class="s">&quot;stop here&quot;</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></figure>
+<h3 id="pulling-values-out-of-an-iterator">Pulling values out of an iterator</h3>
+<p><code>-L 2</code> needs the <em>next</em> argument while you are already looping. A <code>for</code> loop owns its iterator, so use <code>while let</code>:</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">args</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s">&quot;-L&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;2&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;src&quot;</span><span class="p">];</span>
+<span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">iter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">.</span><span class="n">iter</span><span class="p">();</span>
+<span class="k">while</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">iter</span><span class="p">.</span><span class="n">next</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">*</span><span class="n">arg</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">&quot;-L&quot;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">iter</span><span class="p">.</span><span class="n">next</span><span class="p">();</span>
+<span class="w">        </span><span class="fm">println!</span><span class="p">(</span><span class="s">&quot;level is {value:?}&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="fm">println!</span><span class="p">(</span><span class="s">&quot;root {arg}&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></figure>
+<h2 id="exact-messages">Exact messages</h2>
+<p>Errors go to stderr as <code>tree: &lt;message&gt;</code>, with exit code 1 and nothing on stdout.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Message</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-z</code></td>
+<td><code>Invalid argument -`z'.</code></td>
+</tr>
+<tr>
+<td><code>--bogus</code></td>
+<td><code>Invalid argument `--bogus'.</code></td>
+</tr>
+<tr>
+<td><code>-L</code></td>
+<td><code>Missing argument to -L option.</code></td>
+</tr>
+<tr>
+<td><code>-L 0</code>, <code>-L abc</code></td>
+<td><code>Invalid level, must be greater than 0.</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="exercises">Exercises</h2>
+<ol>
+<li>In <code>src/args.rs</code>, define <code>pub struct Config</code> and <code>pub enum ArgError</code>. Implement <code>Display</code> for the error.</li>
+<li>Write <code>pub fn parse(args: &amp;[String]) -&gt; Result&lt;Config, ArgError&gt;</code>. Start with single flags. Taking a slice instead of reading <code>env::args()</code> inside makes it testable.</li>
+<li>Handle clusters by looping over <code>arg[1..].chars()</code>.</li>
+<li>Handle <code>-L 2</code> and <code>-L2</code>. Parse with <code>text.parse::&lt;usize&gt;()</code>, which returns a <code>Result</code>.</li>
+<li>After <code>--</code>, treat everything as a root.</li>
+<li>Pass <code>&amp;Config</code> down the walk and apply each flag:
+<ul>
+<li><code>-a</code> keeps dotfiles.</li>
+<li><code>-d</code> drops files, and the report becomes <code>4 directories</code> with no file count.</li>
+<li><code>-f</code> prints <code>entry.path</code> instead of <code>entry.name</code>. Remove trailing slashes from the root first, unless it is <code>/</code>.</li>
+<li><code>-i</code> prints no prefix or branch.</li>
+<li><code>-L n</code> stops descending. The root's children are depth 1.</li>
+</ul>
+</li>
+<li>Add a unit test in the same file:</li>
+</ol>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="cp">#[cfg(test)]</span>
+<span class="k">mod</span><span class="w"> </span><span class="nn">tests</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[test]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">parses_numbers</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="s">&quot;2&quot;</span><span class="p">.</span><span class="n">parse</span><span class="p">::</span><span class="o">&lt;</span><span class="kt">usize</span><span class="o">&gt;</span><span class="p">(),</span><span class="w"> </span><span class="nb">Ok</span><span class="p">(</span><span class="mi">2</span><span class="p">));</span>
+<span class="w">        </span><span class="fm">assert!</span><span class="p">(</span><span class="s">&quot;x&quot;</span><span class="p">.</span><span class="n">parse</span><span class="p">::</span><span class="o">&lt;</span><span class="kt">usize</span><span class="o">&gt;</span><span class="p">().</span><span class="n">is_err</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></figure>
+<details><summary>Hint for 1: defaults</summary>
+<p><code>#[derive(Default)]</code> makes every bool <code>false</code>. Either name fields so <code>false</code> is the normal case (<code>no_report</code>), or write <code>impl Default</code> by hand.</p>
+</details>
+<details><summary>Hint for 4: digits attached to the flag</summary>
+<p>Keep <code>let mut chars = arg[1..].chars();</code>. <code>chars.as_str()</code> gives you the unread remainder. After taking the digits, assign <code>chars = rest[digits..].chars();</code> to continue with the flags that follow.</p>
+</details>
+<h2 id="check">Check</h2>
+<figure class="code"><figcaption>Shell</figcaption><pre tabindex="0"><code>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--test<span class="w"> </span>lesson_05
+cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--bin<span class="w"> </span>tree<span class="w">      </span><span class="c1"># your own unit tests</span>
+</code></pre></figure>
+<h2 id="stretch">Stretch</h2>
+<p>Print a usage summary to stderr after an unknown option, as the original does. Then add <code>--help</code>, which prints it to stdout and exits 0.</p>
+
+</article>
+<label class="done"><input type="checkbox" data-done="05-options"> Lesson 05 done, tests pass</label><nav class="pager" aria-label="Previous and next lesson"><a rel="prev" href="04-count-and-report.html"><small>Previous</small>Count and report</a><a rel="next" href="06-links-and-file-types.html"><small>Next</small>Links and file types</a></nav>
+<footer><a href="https://github.com/YashKumarVerma/rusty-tree">Source on GitHub</a></footer>
+</main>
+<script src="site.js"></script>
+</body>
+</html>

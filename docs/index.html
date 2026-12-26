@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>rusty-tree: learn Rust by rebuilding tree</title>
+<meta name="description" content="Twelve lessons that rebuild the tree command in Rust, for people who know Go or Python.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1v12h9M4 6h9' fill='none' stroke='%23b4471f' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<nav class="side" aria-label="Lessons">
+<details class="menu" open><summary>Lessons</summary>
+<a href="index.html" aria-current="page" data-page="index">rusty-tree</a><ul><li><a href="01-hello-cargo.html" data-page="01-hello-cargo"><b>01</b> Hello, cargo</a></li><li><a href="02-read-a-directory.html" data-page="02-read-a-directory"><b>02</b> Read a directory</a></li><li><a href="03-draw-the-tree.html" data-page="03-draw-the-tree"><b>03</b> Draw the tree</a></li><li><a href="04-count-and-report.html" data-page="04-count-and-report"><b>04</b> Count and report</a></li><li><a href="05-options.html" data-page="05-options"><b>05</b> Options</a></li><li><a href="06-links-and-file-types.html" data-page="06-links-and-file-types"><b>06</b> Links and file types</a></li><li><a href="07-metadata-columns.html" data-page="07-metadata-columns"><b>07</b> Metadata columns</a></li><li><a href="08-sorting.html" data-page="08-sorting"><b>08</b> Sorting</a></li><li><a href="09-pattern-matching.html" data-page="09-pattern-matching"><b>09</b> Pattern matching</a></li><li><a href="10-tree-in-memory.html" data-page="10-tree-in-memory"><b>10</b> The tree in memory</a></li><li><a href="11-renderers.html" data-page="11-renderers"><b>11</b> Renderers</a></li><li><a href="12-colors.html" data-page="12-colors"><b>12</b> Colors</a></li></ul>
+</details>
+</nav>
+<main id="content">
+<article>
+<h1>rusty-tree</h1>
+<p>A Rust port of <code>tree</code> 2.3.2, built one lesson at a time to learn the language.</p>
+<h2 id="how-each-lesson-works">How each lesson works</h2>
+<ol>
+<li>Read the lesson. Type the snippets, don't paste them.</li>
+<li>Build that lesson's part of <code>tree</code> in <code>src/</code>.</li>
+<li>Run its tests, for example <code>cargo test --test lesson_03</code>.</li>
+<li>Run <code>cargo clippy</code> and <code>cargo fmt</code>, commit, move on.</li>
+</ol>
+<p>The tests run your binary and compare its output, so your internal design is yours to change. Earlier lessons' tests should keep passing. Plain <code>cargo test</code> also runs future lessons, so expect failures there until the end.</p>
+<h2 id="lessons">Lessons</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>You build</th>
+<th>Rust you learn</th>
+<th>C source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="01-hello-cargo.html">01</a></td>
+<td>Print the directory arguments</td>
+<td>cargo, <code>let</code>/<code>mut</code>, <code>String</code> vs <code>&amp;str</code>, <code>Vec</code></td>
+<td><code>main()</code> in <code>tree.c</code></td>
+</tr>
+<tr>
+<td><a href="02-read-a-directory.html">02</a></td>
+<td>List one directory, sorted</td>
+<td><code>Result</code>, <code>?</code>, <code>match</code>, <code>Option</code></td>
+<td><code>read_dir()</code></td>
+</tr>
+<tr>
+<td><a href="03-draw-the-tree.html">03</a></td>
+<td>The recursive tree drawing</td>
+<td>structs, ownership, borrowing, slices</td>
+<td><code>listdir()</code>, <code>indent()</code></td>
+</tr>
+<tr>
+<td><a href="04-count-and-report.html">04</a></td>
+<td>Summary line, errors, exit codes</td>
+<td><code>&amp;mut</code>, <code>impl</code>, <code>derive</code>, borrow rules</td>
+<td><code>unix_report()</code></td>
+</tr>
+<tr>
+<td><a href="05-options.html">05</a></td>
+<td><code>-a -d -f -i -L --noreport</code></td>
+<td>enums with data, modules, custom errors</td>
+<td>option loop in <code>main()</code></td>
+</tr>
+<tr>
+<td><a href="06-links-and-file-types.html">06</a></td>
+<td>Symlinks, <code>-F</code>, <code>-l</code></td>
+<td><code>Option</code> combinators, <code>HashSet</code>, struct lifetimes</td>
+<td><code>getinfo()</code>, <code>findino()</code></td>
+</tr>
+<tr>
+<td><a href="07-metadata-columns.html">07</a></td>
+<td><code>-p -s -h --si</code></td>
+<td>integers, casts, bit operations, unit tests</td>
+<td><code>prot()</code>, <code>psize()</code></td>
+</tr>
+<tr>
+<td><a href="08-sorting.html">08</a></td>
+<td><code>-r -t -v -U --sort --dirsfirst</code></td>
+<td>closures, <code>fn</code> pointers, <code>Ordering</code>, <code>FromStr</code></td>
+<td><code>alnumsort()</code> and friends</td>
+</tr>
+<tr>
+<td><a href="09-pattern-matching.html">09</a></td>
+<td><code>-P -I</code></td>
+<td>slice patterns, lifetimes in functions</td>
+<td><code>patmatch()</code></td>
+</tr>
+<tr>
+<td><a href="10-tree-in-memory.html">10</a></td>
+<td><code>--prune --du</code></td>
+<td>owned recursive data, refactoring, iterators</td>
+<td><code>unix_getfulltree()</code></td>
+</tr>
+<tr>
+<td><a href="11-renderers.html">11</a></td>
+<td><code>-J -o</code></td>
+<td>traits, <code>Box&lt;dyn Trait&gt;</code>, <code>Write</code></td>
+<td><code>struct listingcalls</code>, <code>json.c</code></td>
+</tr>
+<tr>
+<td><a href="12-colors.html">12</a></td>
+<td><code>-C -n</code></td>
+<td><code>HashMap</code>, returning borrows, <code>let</code> chains</td>
+<td><code>color.c</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Lessons 3, 6 and 10 are the hard ones: ownership, lifetimes and a real refactor. Expect to spend longer there.</p>
+<h2 id="the-original-as-a-reference">The original as a reference</h2>
+<figure class="code"><figcaption>Shell</figcaption><pre tabindex="0"><code>brew<span class="w"> </span>install<span class="w"> </span>tree
+<span class="nv">TREE_BIN</span><span class="o">=</span>/opt/homebrew/bin/tree<span class="w"> </span>cargo<span class="w"> </span><span class="nb">test</span><span class="w">   </span><span class="c1"># same tests, run against the C program</span>
+</code></pre></figure>
+<p>All tests in this repo pass against the C version. If your output differs from a test, the test is showing what real <code>tree</code> does.</p>
+<p>Source: <code>https://github.com/Old-Man-Programmer/tree</code>, tag <code>2.3.2</code>. Read the C function <em>after</em> finishing a lesson, then compare.</p>
+<p>To compare on a real directory (<code>LC_COLLATE=C</code> makes the C version sort by bytes, as yours does):</p>
+<figure class="code"><figcaption>Shell</figcaption><pre tabindex="0"><code>diff<span class="w"> </span>&lt;<span class="o">(</span><span class="nv">LC_COLLATE</span><span class="o">=</span>C<span class="w"> </span>tree<span class="w"> </span>~/Desktop<span class="o">)</span><span class="w"> </span>&lt;<span class="o">(</span>cargo<span class="w"> </span>run<span class="w"> </span>-q<span class="w"> </span>--<span class="w"> </span>~/Desktop<span class="o">)</span>
+</code></pre></figure>
+<h2 id="rules-of-the-course">Rules of the course</h2>
+<ul>
+<li>Standard library only. <code>clap</code>, <code>walkdir</code>, <code>ignore</code> and <code>serde_json</code> would each delete a lesson.</li>
+<li><code>.unwrap()</code> is fine while exploring. Remove it before a lesson is done.</li>
+<li>When the borrow checker complains, read the whole error and run <code>rustc --explain E0382</code> with its code. Adding <code>.clone()</code> to get moving is fine; revisit it later.</li>
+</ul>
+<h2 id="the-website">The website</h2>
+<p>The lessons are also a static site in <code>docs/</code>, generated from this file and <code>lessons/*.md</code>. Edit the markdown, then rebuild:</p>
+<figure class="code"><figcaption>Shell</figcaption><pre tabindex="0"><code>uv<span class="w"> </span>run<span class="w"> </span>site/build.py
+</code></pre></figure>
+<h2 id="left-out-on-purpose">Left out on purpose</h2>
+<p>HTML and XML output, <code>--gitignore</code>, <code>--info</code>, <code>--fromfile</code>, <code>-u</code>, <code>-g</code>, <code>-D</code>, <code>-x</code>, charsets, OSC 8 links and escaping of non-printable names. After lesson 12, <code>--gitignore</code> is the best next project: it reuses your glob matcher and needs a stack of rule sets.</p>
+<h2 id="licence">Licence</h2>
+<p>The original is GPL-2.0-or-later. A port written by following its source is likely a derivative work, so use the same licence if you publish this.</p>
+
+</article>
+
+<footer><a href="https://github.com/YashKumarVerma/rusty-tree">Source on GitHub</a></footer>
+</main>
+<script src="site.js"></script>
+</body>
+</html>

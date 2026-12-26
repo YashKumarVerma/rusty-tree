@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>03. Draw the tree | rusty-tree</title>
+<meta name="description" content="Lesson 03 of rusty-tree: Draw the tree.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1v12h9M4 6h9' fill='none' stroke='%23b4471f' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<nav class="side" aria-label="Lessons">
+<details class="menu" open><summary>Lessons</summary>
+<a href="index.html" data-page="index">rusty-tree</a><ul><li><a href="01-hello-cargo.html" data-page="01-hello-cargo"><b>01</b> Hello, cargo</a></li><li><a href="02-read-a-directory.html" data-page="02-read-a-directory"><b>02</b> Read a directory</a></li><li><a href="03-draw-the-tree.html" aria-current="page" data-page="03-draw-the-tree"><b>03</b> Draw the tree</a></li><li><a href="04-count-and-report.html" data-page="04-count-and-report"><b>04</b> Count and report</a></li><li><a href="05-options.html" data-page="05-options"><b>05</b> Options</a></li><li><a href="06-links-and-file-types.html" data-page="06-links-and-file-types"><b>06</b> Links and file types</a></li><li><a href="07-metadata-columns.html" data-page="07-metadata-columns"><b>07</b> Metadata columns</a></li><li><a href="08-sorting.html" data-page="08-sorting"><b>08</b> Sorting</a></li><li><a href="09-pattern-matching.html" data-page="09-pattern-matching"><b>09</b> Pattern matching</a></li><li><a href="10-tree-in-memory.html" data-page="10-tree-in-memory"><b>10</b> The tree in memory</a></li><li><a href="11-renderers.html" data-page="11-renderers"><b>11</b> Renderers</a></li><li><a href="12-colors.html" data-page="12-colors"><b>12</b> Colors</a></li></ul>
+</details>
+</nav>
+<main id="content">
+<article>
+<h1>03. Draw the tree</h1>
+<p><strong>Build:</strong> the thing people picture when they hear <code>tree</code>.</p>
+<figure class="code"><figcaption>Output</figcaption><pre tabindex="0"><code>.
+├── Cargo.toml
+├── docs
+│   ├── guide.md
+│   └── img
+│       └── logo.png
+└── src
+    └── main.rs
+</code></pre></figure>
+<p>This lesson has the most important idea in Rust: ownership. Take your time.</p>
+<h2 id="concepts">Concepts</h2>
+<h3 id="structs">Structs</h3>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">path</span><span class="p">::</span><span class="n">PathBuf</span><span class="p">;</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">Entry</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="nb">String</span><span class="p">,</span>
+<span class="w">    </span><span class="n">path</span><span class="p">:</span><span class="w"> </span><span class="nc">PathBuf</span><span class="p">,</span>
+<span class="w">    </span><span class="n">is_dir</span><span class="p">:</span><span class="w"> </span><span class="kt">bool</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Entry</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;src&quot;</span><span class="p">.</span><span class="n">to_string</span><span class="p">(),</span><span class="w"> </span><span class="n">path</span><span class="p">:</span><span class="w"> </span><span class="nc">PathBuf</span><span class="p">::</span><span class="n">from</span><span class="p">(</span><span class="s">&quot;./src&quot;</span><span class="p">),</span><span class="w"> </span><span class="n">is_dir</span><span class="p">:</span><span class="w"> </span><span class="nc">true</span><span class="w"> </span><span class="p">};</span>
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{} {} {}&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">path</span><span class="p">.</span><span class="n">display</span><span class="p">(),</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">is_dir</span><span class="p">);</span>
+</code></pre></figure>
+<p><code>PathBuf</code> is to <code>Path</code> what <code>String</code> is to <code>str</code>: the owned one and the borrowed one. Take <code>&amp;Path</code> in parameters.</p>
+<h3 id="ownership-in-three-rules">Ownership in three rules</h3>
+<ol>
+<li>Every value has exactly one owner.</li>
+<li>Assigning or passing a value <em>moves</em> it to a new owner.</li>
+<li>When the owner goes out of scope, the value is freed.</li>
+</ol>
+<figure class="code fails"><figcaption>Rust: does not compile</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">String</span><span class="p">::</span><span class="n">from</span><span class="p">(</span><span class="s">&quot;src&quot;</span><span class="p">);</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">;</span><span class="w">          </span><span class="c1">// moved, not copied</span>
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{a}&quot;</span><span class="p">);</span><span class="w">    </span><span class="c1">// error[E0382]: borrow of moved value: `a`</span>
+</code></pre></figure>
+<p>In Go or Python, <code>a</code> and <code>b</code> would share the string and a garbage collector would clean up later. In C++, <code>b = a</code> would copy. Rust moves: no copy, no collector, no double free. It is C++ <code>std::move</code> by default, with the compiler rejecting use after move.</p>
+<p>Small plain values such as <code>i32</code>, <code>bool</code> and <code>char</code> are <code>Copy</code>, so they are copied and stay usable.</p>
+<h3 id="borrowing">Borrowing</h3>
+<p>Lend a value with <code>&amp;</code> when the function only needs to look:</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="k">fn</span><span class="w"> </span><span class="nf">shout</span><span class="p">(</span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="kt">str</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">name</span><span class="p">.</span><span class="n">to_uppercase</span><span class="p">()</span>
+<span class="p">}</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">String</span><span class="p">::</span><span class="n">from</span><span class="p">(</span><span class="s">&quot;src&quot;</span><span class="p">);</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">loud</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">shout</span><span class="p">(</span><span class="o">&amp;</span><span class="n">name</span><span class="p">);</span>
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{name} {loud}&quot;</span><span class="p">);</span><span class="w"> </span><span class="c1">// name is still ours</span>
+</code></pre></figure>
+<h3 id="slices">Slices</h3>
+<p><code>&amp;[Entry]</code> is a borrowed view of consecutive entries. <code>&amp;vec</code> converts to it automatically. Prefer it to <code>&amp;Vec&lt;Entry&gt;</code> in parameters, for the same reason you prefer <code>&amp;str</code> to <code>&amp;String</code>.</p>
+<h3 id="which-connector-goes-where">Which connector goes where</h3>
+<p>Each line is a <strong>prefix</strong> inherited from the ancestors, plus a <strong>branch</strong> for this entry.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Entry is</th>
+<th>Branch</th>
+<th>Children's prefix grows by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Not last</td>
+<td><code>├── </code></td>
+<td><code>│   </code></td>
+</tr>
+<tr>
+<td>Last</td>
+<td><code>└── </code></td>
+<td>4 spaces</td>
+</tr>
+</tbody>
+</table></div>
+<p>The C code keeps a global <code>dirs[]</code> array recording which ancestors have more siblings, then rebuilds the prefix on every line. Passing a <code>prefix: &amp;str</code> down the recursion does the same without global state.</p>
+<p><strong>Watch out:</strong> real <code>tree</code> prints <code>│</code> + two <em>non-breaking</em> spaces + one normal space. In Rust: <code>&quot;│\u{a0}\u{a0} &quot;</code>. It looks identical and fails a byte comparison. The other three strings use normal spaces.</p>
+<h2 id="exercises">Exercises</h2>
+<ol>
+<li>Define <code>Entry</code> and change <code>list</code> to <code>fn list(dir: &amp;Path) -&gt; io::Result&lt;Vec&lt;Entry&gt;&gt;</code>. Get <code>is_dir</code> from <code>item.file_type()?.is_dir()</code> and the path from <code>item.path()</code>.</li>
+<li><code>names.sort()</code> no longer compiles. Use <code>entries.sort_by(|a, b| a.name.cmp(&amp;b.name))</code>. Lesson 8 explains the closure.</li>
+<li>Write <code>fn print_tree(entries: &amp;[Entry], prefix: &amp;str) -&gt; io::Result&lt;()&gt;</code>. Print each entry, and recurse into directories with a longer prefix.</li>
+<li>Predict the output for a directory whose <em>last</em> child has children. Then run it.</li>
+<li>Change <code>print_tree</code> to take <code>Vec&lt;Entry&gt;</code> instead of <code>&amp;[Entry]</code>. Which callers break, and why?</li>
+</ol>
+<details><summary>Hint: finding the last entry</summary>
+<p><code>for (i, e) in entries.iter().enumerate()</code> is Python's <code>enumerate</code>. Then <code>let last = i + 1 == entries.len();</code></p>
+</details>
+<details><summary>Hint: choosing two strings at once</summary>
+<p><code>if</code> is an expression, so it can return a tuple:</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">branch</span><span class="p">,</span><span class="w"> </span><span class="n">below</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">last</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">(</span><span class="s">&quot;└── &quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;    &quot;</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">(</span><span class="s">&quot;├── &quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;│</span><span class="se">\u{a0}\u{a0}</span><span class="s"> &quot;</span><span class="p">)</span><span class="w"> </span><span class="p">};</span>
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{branch}{below}&quot;</span><span class="p">);</span>
+</code></pre></figure>
+<p>Build the child prefix with <code>format!(&quot;{prefix}{below}&quot;)</code> and pass <code>&amp;</code> of that.</p>
+</details>
+<h2 id="check">Check</h2>
+<figure class="code"><figcaption>Shell</figcaption><pre tabindex="0"><code>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--test<span class="w"> </span>lesson_03
+</code></pre></figure>
+<h2 id="stretch">Stretch</h2>
+<p><code>format!</code> allocates a new <code>String</code> per directory. Rewrite with one <code>&amp;mut String</code>: push before recursing, <code>truncate</code> to the old length after. Then decide if it was worth it.</p>
+
+</article>
+<label class="done"><input type="checkbox" data-done="03-draw-the-tree"> Lesson 03 done, tests pass</label><nav class="pager" aria-label="Previous and next lesson"><a rel="prev" href="02-read-a-directory.html"><small>Previous</small>Read a directory</a><a rel="next" href="04-count-and-report.html"><small>Next</small>Count and report</a></nav>
+<footer><a href="https://github.com/YashKumarVerma/rusty-tree">Source on GitHub</a></footer>
+</main>
+<script src="site.js"></script>
+</body>
+</html>

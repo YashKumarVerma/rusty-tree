@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>07. Metadata columns | rusty-tree</title>
+<meta name="description" content="Lesson 07 of rusty-tree: Metadata columns.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1v12h9M4 6h9' fill='none' stroke='%23b4471f' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<nav class="side" aria-label="Lessons">
+<details class="menu" open><summary>Lessons</summary>
+<a href="index.html" data-page="index">rusty-tree</a><ul><li><a href="01-hello-cargo.html" data-page="01-hello-cargo"><b>01</b> Hello, cargo</a></li><li><a href="02-read-a-directory.html" data-page="02-read-a-directory"><b>02</b> Read a directory</a></li><li><a href="03-draw-the-tree.html" data-page="03-draw-the-tree"><b>03</b> Draw the tree</a></li><li><a href="04-count-and-report.html" data-page="04-count-and-report"><b>04</b> Count and report</a></li><li><a href="05-options.html" data-page="05-options"><b>05</b> Options</a></li><li><a href="06-links-and-file-types.html" data-page="06-links-and-file-types"><b>06</b> Links and file types</a></li><li><a href="07-metadata-columns.html" aria-current="page" data-page="07-metadata-columns"><b>07</b> Metadata columns</a></li><li><a href="08-sorting.html" data-page="08-sorting"><b>08</b> Sorting</a></li><li><a href="09-pattern-matching.html" data-page="09-pattern-matching"><b>09</b> Pattern matching</a></li><li><a href="10-tree-in-memory.html" data-page="10-tree-in-memory"><b>10</b> The tree in memory</a></li><li><a href="11-renderers.html" data-page="11-renderers"><b>11</b> Renderers</a></li><li><a href="12-colors.html" data-page="12-colors"><b>12</b> Colors</a></li></ul>
+</details>
+</nav>
+<main id="content">
+<article>
+<h1>07. Metadata columns</h1>
+<p><strong>Build:</strong> <code>-p</code> permissions, <code>-s</code> bytes, <code>-h</code> and <code>--si</code> readable sizes.</p>
+<figure class="code"><figcaption>Output</figcaption><pre tabindex="0"><code>[drwxr-xr-x]  d
+├── [-rwsr-xr-x]  big
+└── [-rw-r-----]  small
+</code></pre></figure>
+<h2 id="concepts">Concepts</h2>
+<h3 id="integers-don-t-convert-themselves">Integers don't convert themselves</h3>
+<p>Like Go, unlike C: mixing integer types is a compile error.</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">size</span><span class="p">:</span><span class="w"> </span><span class="kt">u64</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1500</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">base</span><span class="p">:</span><span class="w"> </span><span class="kt">u32</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1024</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">big</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="kt">u64</span><span class="p">::</span><span class="n">from</span><span class="p">(</span><span class="n">base</span><span class="p">);</span><span class="w">   </span><span class="c1">// lossless, always safe</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">ratio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f64</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1024.0</span><span class="p">;</span><span class="w">   </span><span class="c1">// `as` may lose precision or truncate</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">small</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">u8</span><span class="p">::</span><span class="n">try_from</span><span class="p">(</span><span class="n">size</span><span class="p">);</span><span class="w">     </span><span class="c1">// checked: Err, since 1500 &gt; 255</span>
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{big} {ratio:.1} {small:?}&quot;</span><span class="p">);</span>
+</code></pre></figure>
+<p>Use <code>from</code> when it exists, <code>try_from</code> when it might not fit, and <code>as</code> when you accept the loss. Overflow panics in debug builds and wraps in release builds.</p>
+<h3 id="bits">Bits</h3>
+<p>The mode packs permissions into the low 12 bits. Octal literals are written <code>0o755</code>:</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">mode</span><span class="p">:</span><span class="w"> </span><span class="kt">u32</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mo">0o4750</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">owner</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">mode</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">6</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mo">0o7</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">setuid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mode</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mo">0o4000</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{owner:o} {setuid}&quot;</span><span class="p">);</span>
+</code></pre></figure>
+<p>In C, <code>mode &amp; 0o4000 != 0</code> would parse as <code>mode &amp; (0o4000 != 0)</code>. Rust binds <code>&amp;</code> tighter than <code>!=</code>, so it means what it says.</p>
+<h3 id="matching-on-a-tuple">Matching on a tuple</h3>
+<p>This replaces nested ifs, and the compiler checks that all four cases exist:</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">special</span><span class="p">,</span><span class="w"> </span><span class="n">exec</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">match</span><span class="w"> </span><span class="p">(</span><span class="n">special</span><span class="p">,</span><span class="w"> </span><span class="n">exec</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">(</span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="sc">&#39;s&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="p">(</span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="sc">&#39;S&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="p">(</span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="sc">&#39;x&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="p">(</span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="sc">&#39;-&#39;</span><span class="p">,</span>
+<span class="p">};</span>
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{c}&quot;</span><span class="p">);</span>
+</code></pre></figure>
+<h3 id="formatting">Formatting</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Want</th>
+<th>C or Go</th>
+<th>Rust</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Right-align to 11</td>
+<td><code>%11d</code></td>
+<td><code>{:&gt;11}</code></td>
+</tr>
+<tr>
+<td>One decimal, width 3</td>
+<td><code>%3.1f</code></td>
+<td><code>{:&gt;3.1}</code></td>
+</tr>
+<tr>
+<td>Octal</td>
+<td><code>%o</code></td>
+<td><code>{:o}</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="rules">Rules</h2>
+<ul>
+<li>All columns share one pair of brackets, separated by a space, with permissions before size. Two spaces follow the <code>]</code>. The root gets a column too.</li>
+<li>Permissions: a type letter (<code>-dlpsbc</code>), then <code>rwx</code> three times. Setuid and setgid replace the owner's and group's <code>x</code> with <code>s</code>, and the sticky bit replaces the last <code>x</code> with <code>t</code>. Uppercase means the special bit is set but <code>x</code> isn't.</li>
+<li><code>-s</code> right-aligns bytes to width 11. <code>-h</code> and <code>--si</code> imply <code>-s</code>.</li>
+<li>Readable sizes:
+<ol>
+<li>Base is 1024 with units <code>BKMGTPEZY</code>, or 1000 with units <code>dkMGTPEZY</code> for <code>--si</code>.</li>
+<li>Below the base, print the plain number in width 4.</li>
+<li>Otherwise set the unit index to 1. While <code>size &gt;= base * base</code>, divide by <code>base</code> (integer division) and move up one unit.</li>
+<li>The value is <code>size / base</code> as a float. If <code>(size + 52) / base &gt;= 10</code> in integers, print it with no decimals, else with one. Pad to width 3 and add the unit.</li>
+</ol>
+</li>
+</ul>
+<p><strong>Watch out:</strong> the C code divides as <code>float</code>, not <code>double</code>. Use <code>f32</code>. With <code>f64</code>, 4450 bytes under <code>--si</code> prints as <code>4.5k</code> where real <code>tree</code> prints <code>4.4k</code>.</p>
+<h2 id="exercises">Exercises</h2>
+<ol>
+<li>Create <code>src/meta.rs</code> with <code>pub fn permissions(kind: FileKind, mode: u32) -&gt; String</code>. Write unit tests <em>first</em>: <code>0o755</code>, <code>0o4755</code>, <code>0o4644</code>, <code>0o1777</code>.</li>
+<li>Add <code>pub fn size(bytes: u64, config: &amp;Config) -&gt; String</code>. Test 7, 1023, 1024, 15_000 and 1_500_000.</li>
+<li>Add <code>pub fn column(entry: &amp;Entry, config: &amp;Config) -&gt; Option&lt;String&gt;</code> that returns <code>None</code> when no column is on.</li>
+<li>Print it from the walk. Where does it go relative to the connector?</li>
+</ol>
+<details><summary>Hint for 1: avoid writing the triplet three times</summary>
+<p>Loop over an array of tuples: the shift, the special bit and its letter.</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">shift</span><span class="p">,</span><span class="w"> </span><span class="n">special</span><span class="p">,</span><span class="w"> </span><span class="n">letter</span><span class="p">)</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="p">[(</span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mo">0o4000</span><span class="p">,</span><span class="w"> </span><span class="sc">&#39;s&#39;</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mo">0o2000</span><span class="p">,</span><span class="w"> </span><span class="sc">&#39;s&#39;</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mo">0o1000</span><span class="p">,</span><span class="w"> </span><span class="sc">&#39;t&#39;</span><span class="p">)]</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{shift} {special:o} {letter}&quot;</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></figure>
+</details>
+<details><summary>Hint for 3</summary>
+<p>Collect the parts in a <code>Vec&lt;String&gt;</code> and <code>join(&quot; &quot;)</code> them.</p>
+</details>
+<h2 id="check">Check</h2>
+<figure class="code"><figcaption>Shell</figcaption><pre tabindex="0"><code>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--test<span class="w"> </span>lesson_07
+</code></pre></figure>
+<h2 id="stretch">Stretch</h2>
+<p>Add <code>--inodes</code> (width 7, before permissions). For <code>-u</code> you need <code>getpwuid</code> from C, which means the <code>libc</code> crate, <code>unsafe</code>, and <code>CStr</code>. It makes a good first look at calling C.</p>
+
+</article>
+<label class="done"><input type="checkbox" data-done="07-metadata-columns"> Lesson 07 done, tests pass</label><nav class="pager" aria-label="Previous and next lesson"><a rel="prev" href="06-links-and-file-types.html"><small>Previous</small>Links and file types</a><a rel="next" href="08-sorting.html"><small>Next</small>Sorting</a></nav>
+<footer><a href="https://github.com/YashKumarVerma/rusty-tree">Source on GitHub</a></footer>
+</main>
+<script src="site.js"></script>
+</body>
+</html>

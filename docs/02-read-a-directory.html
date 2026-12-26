@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>02. Read a directory | rusty-tree</title>
+<meta name="description" content="Lesson 02 of rusty-tree: Read a directory.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1v12h9M4 6h9' fill='none' stroke='%23b4471f' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<nav class="side" aria-label="Lessons">
+<details class="menu" open><summary>Lessons</summary>
+<a href="index.html" data-page="index">rusty-tree</a><ul><li><a href="01-hello-cargo.html" data-page="01-hello-cargo"><b>01</b> Hello, cargo</a></li><li><a href="02-read-a-directory.html" aria-current="page" data-page="02-read-a-directory"><b>02</b> Read a directory</a></li><li><a href="03-draw-the-tree.html" data-page="03-draw-the-tree"><b>03</b> Draw the tree</a></li><li><a href="04-count-and-report.html" data-page="04-count-and-report"><b>04</b> Count and report</a></li><li><a href="05-options.html" data-page="05-options"><b>05</b> Options</a></li><li><a href="06-links-and-file-types.html" data-page="06-links-and-file-types"><b>06</b> Links and file types</a></li><li><a href="07-metadata-columns.html" data-page="07-metadata-columns"><b>07</b> Metadata columns</a></li><li><a href="08-sorting.html" data-page="08-sorting"><b>08</b> Sorting</a></li><li><a href="09-pattern-matching.html" data-page="09-pattern-matching"><b>09</b> Pattern matching</a></li><li><a href="10-tree-in-memory.html" data-page="10-tree-in-memory"><b>10</b> The tree in memory</a></li><li><a href="11-renderers.html" data-page="11-renderers"><b>11</b> Renderers</a></li><li><a href="12-colors.html" data-page="12-colors"><b>12</b> Colors</a></li></ul>
+</details>
+</nav>
+<main id="content">
+<article>
+<h1>02. Read a directory</h1>
+<p><strong>Build:</strong> print each root followed by its entries, sorted, without dotfiles.</p>
+<figure class="code"><figcaption>Output</figcaption><pre tabindex="0"><code>$ cargo run -- src
+src
+main.rs
+</code></pre></figure>
+<h2 id="concepts">Concepts</h2>
+<h3 id="errors-are-values-and-you-can-t-ignore-them">Errors are values, and you can't ignore them</h3>
+<p>Go returns <code>(value, err)</code> and trusts you to check. Rust returns one value that is <em>either</em> a success or an error:</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">fs</span><span class="p">;</span>
+
+<span class="k">match</span><span class="w"> </span><span class="n">fs</span><span class="p">::</span><span class="n">read_to_string</span><span class="p">(</span><span class="s">&quot;Cargo.toml&quot;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">Ok</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{} bytes&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">text</span><span class="p">.</span><span class="n">len</span><span class="p">()),</span>
+<span class="w">    </span><span class="nb">Err</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="fm">println!</span><span class="p">(</span><span class="s">&quot;failed: {e}&quot;</span><span class="p">),</span>
+<span class="p">}</span>
+</code></pre></figure>
+<p>You can't reach <code>text</code> without handling <code>Err</code>. <code>Result&lt;T, E&gt;</code> is an ordinary enum with two variants, <code>Ok(T)</code> and <code>Err(E)</code>.</p>
+<h3 id="is-if-err-nil-return-err"><code>?</code> is <code>if err != nil { return err }</code></h3>
+<figure class="code"><figcaption>Go</figcaption><pre tabindex="0"><code><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">ReadFile</span><span class="p">(</span><span class="nx">path</span><span class="p">)</span>
+<span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span>
+<span class="p">}</span>
+<span class="k">return</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nx">data</span><span class="p">),</span><span class="w"> </span><span class="kc">nil</span>
+</code></pre></figure>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::{</span><span class="n">fs</span><span class="p">,</span><span class="w"> </span><span class="n">io</span><span class="p">};</span>
+
+<span class="k">fn</span><span class="w"> </span><span class="nf">size</span><span class="p">(</span><span class="n">path</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="kt">str</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">io</span><span class="p">::</span><span class="nb">Result</span><span class="o">&lt;</span><span class="kt">usize</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fs</span><span class="p">::</span><span class="n">read</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="nb">Ok</span><span class="p">(</span><span class="n">data</span><span class="p">.</span><span class="n">len</span><span class="p">())</span>
+<span class="p">}</span>
+</code></pre></figure>
+<p><code>io::Result&lt;usize&gt;</code> is short for <code>Result&lt;usize, io::Error&gt;</code>. <code>?</code> only works inside a function that returns a compatible type. <code>main</code> can return one too: <code>fn main() -&gt; io::Result&lt;()&gt;</code>. The <code>()</code> is the empty tuple, Rust's &quot;nothing here&quot;.</p>
+<h3 id="option-replaces-nil-and-none"><code>Option</code> replaces nil and None</h3>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="s">&quot;a&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;b&quot;</span><span class="p">];</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">first</span><span class="p">:</span><span class="w"> </span><span class="nb">Option</span><span class="o">&lt;&amp;&amp;</span><span class="kt">str</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">names</span><span class="p">.</span><span class="n">first</span><span class="p">();</span>
+<span class="k">if</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{name}&quot;</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></figure>
+<p><code>if let</code> is a <code>match</code> where you care about one case. There is no nil dereference, because the type forces the check.</p>
+<h3 id="reading-a-directory-fails-in-two-places">Reading a directory fails in two places</h3>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::{</span><span class="n">fs</span><span class="p">,</span><span class="w"> </span><span class="n">io</span><span class="p">};</span>
+
+<span class="k">fn</span><span class="w"> </span><span class="nf">count</span><span class="p">(</span><span class="n">dir</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="kt">str</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">io</span><span class="p">::</span><span class="nb">Result</span><span class="o">&lt;</span><span class="kt">usize</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="n">entry</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">fs</span><span class="p">::</span><span class="n">read_dir</span><span class="p">(</span><span class="n">dir</span><span class="p">)</span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">// opening can fail</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">_entry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">entry</span><span class="o">?</span><span class="p">;</span><span class="w">          </span><span class="c1">// so can each step</span>
+<span class="w">        </span><span class="n">n</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="nb">Ok</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></figure>
+<p>Unlike Go's <code>os.ReadDir</code>, <code>fs::read_dir</code> does not sort. It also never returns <code>.</code> and <code>..</code>, which the C version has to skip by hand.</p>
+<h3 id="file-names-aren-t-always-utf-8">File names aren't always UTF-8</h3>
+<p><code>entry.file_name()</code> returns an <code>OsString</code>, since Unix names can be any bytes except <code>/</code> and NUL. Go hides this and Python uses surrogate escapes. Rust makes you choose:</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">ffi</span><span class="p">::</span><span class="n">OsString</span><span class="p">;</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OsString</span><span class="p">::</span><span class="n">from</span><span class="p">(</span><span class="s">&quot;notes.txt&quot;</span><span class="p">);</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="nb">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">raw</span><span class="p">.</span><span class="n">to_string_lossy</span><span class="p">().</span><span class="n">into_owned</span><span class="p">();</span>
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{name}&quot;</span><span class="p">);</span>
+</code></pre></figure>
+<p><code>to_string_lossy</code> replaces invalid bytes with <code>�</code>. That is good enough for display. Never use the lossy name to open the file again.</p>
+<h2 id="exercises">Exercises</h2>
+<ol>
+<li>Write <code>fn list(dir: &amp;str) -&gt; io::Result&lt;Vec&lt;String&gt;&gt;</code> that returns every entry name.</li>
+<li>Skip names starting with <code>.</code> using <code>starts_with</code>.</li>
+<li>Sort before returning: <code>names.sort()</code>. Uppercase sorts before lowercase because it compares bytes.</li>
+<li>Change <code>main</code> to return <code>io::Result&lt;()&gt;</code> and call <code>list(root)?</code> for each root.</li>
+<li>Run it on a directory that doesn't exist. Then swap <code>?</code> for <code>.unwrap()</code> and compare the two failures.</li>
+</ol>
+<details><summary>Hint for 1</summary>
+<p>Start with <code>let mut names = Vec::new();</code>. You don't need a type annotation: the compiler infers <code>Vec&lt;String&gt;</code> from the return type.</p>
+</details>
+<h2 id="check">Check</h2>
+<figure class="code"><figcaption>Shell</figcaption><pre tabindex="0"><code>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--test<span class="w"> </span>lesson_02
+</code></pre></figure>
+<h2 id="stretch">Stretch</h2>
+<p>Rewrite the loop as <code>.filter_map(...)</code>, then as <code>.map(...).collect::&lt;Result&lt;Vec&lt;_&gt;, _&gt;&gt;()?</code>. The first drops errors silently. The second stops at the first error. Decide which you prefer here.</p>
+
+</article>
+<label class="done"><input type="checkbox" data-done="02-read-a-directory"> Lesson 02 done, tests pass</label><nav class="pager" aria-label="Previous and next lesson"><a rel="prev" href="01-hello-cargo.html"><small>Previous</small>Hello, cargo</a><a rel="next" href="03-draw-the-tree.html"><small>Next</small>Draw the tree</a></nav>
+<footer><a href="https://github.com/YashKumarVerma/rusty-tree">Source on GitHub</a></footer>
+</main>
+<script src="site.js"></script>
+</body>
+</html>

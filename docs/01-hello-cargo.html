@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>01. Hello, cargo | rusty-tree</title>
+<meta name="description" content="Lesson 01 of rusty-tree: Hello, cargo.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1v12h9M4 6h9' fill='none' stroke='%23b4471f' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<nav class="side" aria-label="Lessons">
+<details class="menu" open><summary>Lessons</summary>
+<a href="index.html" data-page="index">rusty-tree</a><ul><li><a href="01-hello-cargo.html" aria-current="page" data-page="01-hello-cargo"><b>01</b> Hello, cargo</a></li><li><a href="02-read-a-directory.html" data-page="02-read-a-directory"><b>02</b> Read a directory</a></li><li><a href="03-draw-the-tree.html" data-page="03-draw-the-tree"><b>03</b> Draw the tree</a></li><li><a href="04-count-and-report.html" data-page="04-count-and-report"><b>04</b> Count and report</a></li><li><a href="05-options.html" data-page="05-options"><b>05</b> Options</a></li><li><a href="06-links-and-file-types.html" data-page="06-links-and-file-types"><b>06</b> Links and file types</a></li><li><a href="07-metadata-columns.html" data-page="07-metadata-columns"><b>07</b> Metadata columns</a></li><li><a href="08-sorting.html" data-page="08-sorting"><b>08</b> Sorting</a></li><li><a href="09-pattern-matching.html" data-page="09-pattern-matching"><b>09</b> Pattern matching</a></li><li><a href="10-tree-in-memory.html" data-page="10-tree-in-memory"><b>10</b> The tree in memory</a></li><li><a href="11-renderers.html" data-page="11-renderers"><b>11</b> Renderers</a></li><li><a href="12-colors.html" data-page="12-colors"><b>12</b> Colors</a></li></ul>
+</details>
+</nav>
+<main id="content">
+<article>
+<h1>01. Hello, cargo</h1>
+<p><strong>Build:</strong> <code>tree a b</code> prints <code>a</code> and <code>b</code>. With no arguments it prints <code>.</code></p>
+<h2 id="set-up">Set up</h2>
+<p>From the repo root:</p>
+<figure class="code"><figcaption>Shell</figcaption><pre tabindex="0"><code>cargo<span class="w"> </span>init<span class="w"> </span>--name<span class="w"> </span>tree
+cargo<span class="w"> </span>run
+</code></pre></figure>
+<p>The name matters, because the tests look for a binary called <code>tree</code>. <code>Cargo.toml</code> is your <code>go.mod</code>, and <code>src/main.rs</code> holds <code>main</code>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Go</th>
+<th>Rust</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Build and run</td>
+<td><code>go run . x</code></td>
+<td><code>cargo run -- x</code></td>
+</tr>
+<tr>
+<td>Type-check only</td>
+<td><code>go vet</code></td>
+<td><code>cargo check</code></td>
+</tr>
+<tr>
+<td>Lint</td>
+<td><code>staticcheck</code></td>
+<td><code>cargo clippy</code></td>
+</tr>
+<tr>
+<td>Format</td>
+<td><code>gofmt</code></td>
+<td><code>cargo fmt</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Arguments after <code>--</code> go to your program, not to cargo.</p>
+<h2 id="concepts">Concepts</h2>
+<h3 id="variables-are-immutable-by-default">Variables are immutable by default</h3>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">depth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">          </span><span class="c1">// type inferred: i32</span>
+<span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">      </span><span class="c1">// must opt in to mutation</span>
+<span class="n">count</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">depth</span><span class="p">;</span>
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{count}&quot;</span><span class="p">);</span>
+</code></pre></figure>
+<p>Go's <code>:=</code> always gives you a mutable variable. Here the compiler rejects this:</p>
+<figure class="code fails"><figcaption>Rust: does not compile</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="n">count</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="c1">// error[E0384]: cannot assign twice to immutable variable</span>
+</code></pre></figure>
+<h3 id="two-string-types">Two string types</h3>
+<ul>
+<li><code>String</code> owns heap memory and can grow. It is close to a C++ <code>std::string</code>.</li>
+<li><code>&amp;str</code> is a borrowed view: a pointer and a length into someone else's bytes. A Go <code>string</code> has the same layout, but Rust also checks that the owner outlives the view.</li>
+</ul>
+<p>String literals are <code>&amp;str</code>. Convert with <code>.to_string()</code>.</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">literal</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="kt">str</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;.&quot;</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">owned</span><span class="p">:</span><span class="w"> </span><span class="nb">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">literal</span><span class="p">.</span><span class="n">to_string</span><span class="p">();</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">view</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="kt">str</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">owned</span><span class="p">;</span><span class="w"> </span><span class="c1">// borrow it back</span>
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{literal} {owned} {view}&quot;</span><span class="p">);</span>
+</code></pre></figure>
+<p>Rule of thumb: store <code>String</code> in structs, take <code>&amp;str</code> in function parameters.</p>
+<h3 id="vec-and-collecting-an-iterator">Vec, and collecting an iterator</h3>
+<p><code>Vec&lt;T&gt;</code> is a Go slice with <code>append</code>, or a Python list with one element type.</p>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">args</span><span class="p">:</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;</span><span class="nb">String</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">env</span><span class="p">::</span><span class="n">args</span><span class="p">().</span><span class="n">skip</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="n">collect</span><span class="p">();</span>
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{} arguments&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">args</span><span class="p">.</span><span class="n">len</span><span class="p">());</span>
+</code></pre></figure>
+<p><code>std::env::args()</code> is a lazy iterator, like a Python generator. <code>collect()</code> runs it. The type annotation is needed because <code>collect</code> can build many container types.</p>
+<h3 id="loops-and-borrowing-first-contact">Loops and borrowing, first contact</h3>
+<figure class="code"><figcaption>Rust</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="s">&quot;a&quot;</span><span class="p">.</span><span class="n">to_string</span><span class="p">(),</span><span class="w"> </span><span class="s">&quot;b&quot;</span><span class="p">.</span><span class="n">to_string</span><span class="p">()];</span>
+<span class="k">for</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="o">&amp;</span><span class="n">names</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{name}&quot;</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;still usable: {}&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">.</span><span class="n">len</span><span class="p">());</span>
+</code></pre></figure>
+<p>Drop the <code>&amp;</code> and the loop <em>consumes</em> the vector:</p>
+<figure class="code fails"><figcaption>Rust: does not compile</figcaption><pre tabindex="0"><code><span class="kd">let</span><span class="w"> </span><span class="n">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="s">&quot;a&quot;</span><span class="p">.</span><span class="n">to_string</span><span class="p">(),</span><span class="w"> </span><span class="s">&quot;b&quot;</span><span class="p">.</span><span class="n">to_string</span><span class="p">()];</span>
+<span class="k">for</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">names</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{name}&quot;</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="fm">println!</span><span class="p">(</span><span class="s">&quot;{}&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">.</span><span class="n">len</span><span class="p">());</span><span class="w"> </span><span class="c1">// error[E0382]: borrow of moved value</span>
+</code></pre></figure>
+<p>Go and Python have no equivalent. Lesson 3 covers why. For now, loop over <code>&amp;names</code>.</p>
+<h2 id="exercises">Exercises</h2>
+<ol>
+<li>Trigger both compile errors above in your own file and read the full messages.</li>
+<li>Collect the arguments into a <code>Vec&lt;String&gt;</code> named <code>roots</code>, skipping the program name.</li>
+<li>If <code>roots</code> is empty, push <code>&quot;.&quot;</code>. Which keyword does <code>roots</code> need now?</li>
+<li>Print each root on its own line.</li>
+</ol>
+<details><summary>Hint for 3</summary>
+<p><code>vec.is_empty()</code>, <code>vec.push(...)</code>, and <code>let mut</code>. <code>&quot;.&quot;</code> is a <code>&amp;str</code>, but the vector holds <code>String</code>.</p>
+</details>
+<h2 id="check">Check</h2>
+<figure class="code"><figcaption>Shell</figcaption><pre tabindex="0"><code>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--test<span class="w"> </span>lesson_01
+</code></pre></figure>
+<h2 id="stretch">Stretch</h2>
+<p>Write <code>fn roots_or_default(args: Vec&lt;String&gt;) -&gt; Vec&lt;String&gt;</code>. The last expression without a semicolon is the return value. Add a semicolon to it and see what the compiler says.</p>
+
+</article>
+<label class="done"><input type="checkbox" data-done="01-hello-cargo"> Lesson 01 done, tests pass</label><nav class="pager" aria-label="Previous and next lesson"><a rel="prev" href="index.html"><small>Previous</small>Overview</a><a rel="next" href="02-read-a-directory.html"><small>Next</small>Read a directory</a></nav>
+<footer><a href="https://github.com/YashKumarVerma/rusty-tree">Source on GitHub</a></footer>
+</main>
+<script src="site.js"></script>
+</body>
+</html>
